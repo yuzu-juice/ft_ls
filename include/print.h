@@ -1,7 +1,9 @@
 #ifndef PRINT_H_
 #define PRINT_H_
 
+#include "filelist.h"
 #include "type.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,14 +1,19 @@
-#include "../include/filelist.h"
+#include "../include/print.h"
 
 static void set_perm_str(mode_t, char[10]);
 static char get_filetype_chr(mode_t);
 static void print_username_from_uid(uid_t);
+static size_t get_username_length_from_uid(uid_t);
 static void print_groupname_from_gid(gid_t);
+static size_t get_groupname_length_from_gid(gid_t);
 static void print_mtime(time_t);
+static void set_width(const t_filelist *, size_t *, size_t *, size_t *, size_t *);
 
 void print_filelist(const t_filelist *fl, const t_options *options) {
-  // TODO: 幅の取得 文字列として取得する関数をそれぞれについて作る
-  // size_t nlink_width, owner_width, group_width, file_size_width;
+  size_t nlink_width = 0, owner_width = 0, group_width = 0, filesize_width = 0;
+
+  if (options->long_listing_format)
+    set_width(fl, &nlink_width, &owner_width, &group_width, &filesize_width);
 
   if (options->long_listing_format) {
     blkcnt_t total = 0;
@@ -41,10 +46,8 @@ void print_filelist(const t_filelist *fl, const t_options *options) {
 }
 
 static void set_perm_str(mode_t perm, char str[10]) {
-  bzero(str, 10);
-  for (int i = 0; i < 9; ++i) {
-    str[i] = '-';
-  }
+  memset(str, '-', 9);
+  str[9] = '\0';
 
   if (perm & S_IRUSR)
     str[0] = 'r';
@@ -90,7 +93,6 @@ static char get_filetype_chr(mode_t mode) {
     return 'p';
   if (S_ISSOCK(mode))
     return 's';
-
   return '?';
 }
 
@@ -102,12 +104,32 @@ static void print_username_from_uid(uid_t uid) {
     printf("%ju ", (uintmax_t)uid);
 }
 
+static size_t get_username_length_from_uid(uid_t uid) {
+  struct passwd *pw = getpwuid(uid);
+  size_t len;
+  if (pw)
+    len = (size_t)snprintf(NULL, 0, "%s", pw->pw_name);
+  else
+    len = (size_t)snprintf(NULL, 0, "%ju", (uintmax_t)uid);
+  return len;
+}
+
 static void print_groupname_from_gid(gid_t gid) {
   struct group *gr = getgrgid(gid);
   if (gr)
     printf("%s ", gr->gr_name);
   else
     printf("%ju ", (uintmax_t)gid);
+}
+
+static size_t get_groupname_length_from_gid(gid_t gid) {
+  struct group *gr = getgrgid(gid);
+  size_t len;
+  if (gr)
+    len = (size_t)snprintf(NULL, 0, "%s", gr->gr_name);
+  else
+    len = (size_t)snprintf(NULL, 0, "%ju", (uintmax_t)gid);
+  return len;
 }
 
 static void print_mtime(time_t mtime) {
@@ -118,4 +140,17 @@ static void print_mtime(time_t mtime) {
     printf("%jd ", (intmax_t)mtime);
   else
     printf("%s ", buf);
+}
+
+static void set_width(const t_filelist *fl, size_t *nlink_width, size_t *owner_width,
+                      size_t *group_width, size_t *filesize_width) {
+  for (size_t i = 0; i < fl->count; ++i) {
+    const t_fileinfo *file = &fl->files[i];
+    *nlink_width =
+        max(*nlink_width, (size_t)snprintf(NULL, 0, "%ju", (uintmax_t)file->stat.st_nlink));
+    *owner_width = max(*owner_width, get_username_length_from_uid(file->stat.st_uid));
+    *group_width = max(*group_width, get_groupname_length_from_gid(file->stat.st_gid));
+    *filesize_width =
+        max(*filesize_width, (size_t)snprintf(NULL, 0, "%jd", (intmax_t)file->stat.st_size));
+  }
 }

@@ -1,5 +1,7 @@
 #include "../include/util.h"
 
+#include <stdlib.h>
+
 char *join_path(const char *path, const char *filename) {
   size_t path_len = strlen(path);
   while (path_len > 1 && path[path_len - 1] == '/')
@@ -14,3 +16,5 @@ char *join_path(const char *path, const char *filename) {
   strcat(full_path, filename);
   return full_path;
 }
+
+size_t max(size_t a, size_t b) { return (a > b) ? a : b; }

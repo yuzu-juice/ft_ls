@@ -13,6 +13,7 @@ int main(int argc, char **argv) {
 
   char *path;
   while ((path = stack_pop(&stack)) != NULL) {
+    // TODO: path が file or directory 判定して分ける
     t_filelist fl = init_filelist(path, args.options.all);
     if (args.options.sort_by_time)
       qsort(fl.files, fl.count, sizeof(*fl.files), compare_timestamp);
