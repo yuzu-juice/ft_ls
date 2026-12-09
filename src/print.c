@@ -2,9 +2,9 @@
 
 static void set_perm_str(mode_t, char[10]);
 static char get_filetype_chr(mode_t);
-static void print_username_from_uid(uid_t);
+static void print_username_from_uid(uid_t, size_t);
 static size_t get_username_length_from_uid(uid_t);
-static void print_groupname_from_gid(gid_t);
+static void print_groupname_from_gid(gid_t, size_t);
 static size_t get_groupname_length_from_gid(gid_t);
 static void print_mtime(time_t);
 static void set_width(const t_filelist *, size_t *, size_t *, size_t *, size_t *);
@@ -31,10 +31,10 @@ void print_filelist(const t_filelist *fl, const t_options *options) {
       char perm_str[10];
       set_perm_str(perm, perm_str);
       printf("%c%s ", get_filetype_chr(file->stat.st_mode), perm_str);
-      printf("%ju ", (uintmax_t)file->stat.st_nlink);
-      print_username_from_uid(file->stat.st_uid);
-      print_groupname_from_gid(file->stat.st_gid);
-      printf("%jd ", (intmax_t)file->stat.st_size);
+      printf("%*ju ", (int)nlink_width, (uintmax_t)file->stat.st_nlink);
+      print_username_from_uid(file->stat.st_uid, owner_width);
+      print_groupname_from_gid(file->stat.st_gid, group_width);
+      printf("%*jd ", (int)filesize_width, (intmax_t)file->stat.st_size);
       print_mtime(file->stat.st_mtime);
     }
     printf("%s", fl->files[i].name);
@@ -96,12 +96,12 @@ static char get_filetype_chr(mode_t mode) {
   return '?';
 }
 
-static void print_username_from_uid(uid_t uid) {
+static void print_username_from_uid(uid_t uid, size_t width) {
   struct passwd *pw = getpwuid(uid);
   if (pw)
-    printf("%s ", pw->pw_name);
+    printf("%-*s ", (int)width, pw->pw_name);
   else
-    printf("%ju ", (uintmax_t)uid);
+    printf("%-*ju ", (int)width, (uintmax_t)uid);
 }
 
 static size_t get_username_length_from_uid(uid_t uid) {
@@ -114,12 +114,12 @@ static size_t get_username_length_from_uid(uid_t uid) {
   return len;
 }
 
-static void print_groupname_from_gid(gid_t gid) {
+static void print_groupname_from_gid(gid_t gid, size_t width) {
   struct group *gr = getgrgid(gid);
   if (gr)
-    printf("%s ", gr->gr_name);
+    printf("%-*s ", (int)width, gr->gr_name);
   else
-    printf("%ju ", (uintmax_t)gid);
+    printf("%-*ju ", (int)width, (uintmax_t)gid);
 }
 
 static size_t get_groupname_length_from_gid(gid_t gid) {
